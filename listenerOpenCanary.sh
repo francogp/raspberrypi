@@ -596,7 +596,7 @@ function sendMail() {
   ')
 
   local headers=("Fecha" "Tipo" "Origen" "Destino" "Datos")
-  local widths=("14%" "16%" "22%" "20%" "28%")
+  local widths=("12%" "14%" "26%" "24%" "24%")
   local table_rows=""
   local alt_row=false
   local event_count=0
@@ -639,15 +639,15 @@ function sendMail() {
     if [[ "${local_time_adjusted}" == *" "* ]]; then
       local f_date="${local_time_adjusted%% *}"
       local f_time="${local_time_adjusted#* }"
-      fecha_cell="$(escapeHtml "${f_date}")<br><span style='color:#64748b; font-size:11px;'>$(escapeHtml "${f_time}")</span>"
+      fecha_cell="<div style='white-space:nowrap; font-weight:600;'>$(escapeHtml "${f_date}")</div><div style='white-space:nowrap; color:#64748b; font-size:11px;'>$(escapeHtml "${f_time}")</div>"
     else
-      fecha_cell="$(escapeHtml "${local_time_adjusted}")"
+      fecha_cell="<div style='white-space:nowrap;'>$(escapeHtml "${local_time_adjusted}")</div>"
     fi
 
     local tipo_cell
     tipo_cell="$(renderBadge "${badge_status}" "$(escapeHtml "${logtype_desc}")" true)"
     if [ -n "${proto}" ] && [ "${proto}" != "-" ]; then
-      tipo_cell+="<br><small style='color:#64748b;'>Proto: <b>$(escapeHtml "${proto}")</b></small>"
+      tipo_cell+="<div style='margin-top:4px; color:#64748b; font-size:11px;'><b>$(escapeHtml "${proto}")</b></div>"
     fi
 
     local origen_cell
@@ -655,22 +655,28 @@ function sendMail() {
       origen_cell="<span style='color:#64748b;'>Sistema local</span>"
     else
       local owner="${KnownUsers[${src_host}]:-}"
-      local owner_html="<span style='color:#94a3b8; font-size:11px;'><i>IP no inventariada</i></span>"
+      local owner_html="<div style='margin-top:3px; color:#94a3b8; font-size:11px;'><i>IP no inventariada</i></div>"
       if [ -n "${owner}" ]; then
-        owner_html="<span style='color:#475569; font-size:11px;'>$(escapeHtml "${owner}")</span>"
+        owner_html="<div style='margin-top:3px; color:#475569; font-size:11px; line-height:1.35;'>$(escapeHtml "${owner}")</div>"
       fi
-      origen_cell="<code>$(escapeHtml "${src_endpoint}")</code><br>${owner_html}"
+      origen_cell="<div style='white-space:nowrap; font-weight:700; color:#0f172a;'>$(escapeHtml "${src_host}")</div>"
+      if [ "${src_port}" != "-" ] && [ "${src_port}" != "-1" ]; then
+        origen_cell+="<div style='white-space:nowrap; color:#64748b; font-size:11px;'>Puerto origen: <b>$(escapeHtml "${src_port}")</b></div>"
+      fi
+      origen_cell+="${owner_html}"
     fi
 
     local destino_cell=""
     if [ "${dst_host}" != "-" ] && [ -n "${dst_host}" ]; then
-      destino_cell="<code>$(escapeHtml "${dst_endpoint}")</code>"
-      if [ "${port_desc}" != "-" ] && [ -n "${port_desc}" ]; then
-        destino_cell+="<br><span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span>"
-      fi
-    elif [ "${port_desc}" != "-" ] && [ -n "${port_desc}" ]; then
-      destino_cell="<span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span>"
-    else
+      destino_cell+="<div style='white-space:nowrap; font-weight:700; color:#0f172a;'>$(escapeHtml "${dst_host}")</div>"
+    fi
+    if [ "${dst_port}" != "-" ] && [ "${dst_port}" != "-1" ]; then
+      destino_cell+="<div style='white-space:nowrap; color:#0369a1; font-size:11px; font-weight:700;'>Puerto destino: $(escapeHtml "${dst_port}")</div>"
+    fi
+    if [ "${port_desc}" != "-" ] && [ -n "${port_desc}" ]; then
+      destino_cell+="<div style='margin-top:3px; color:#475569; font-size:11px; line-height:1.35;'>$(escapeHtml "${port_desc}")</div>"
+    fi
+    if [ -z "${destino_cell}" ]; then
       destino_cell="<span style='color:#64748b;'>$(escapeHtml "${node_id}")</span>"
     fi
 
