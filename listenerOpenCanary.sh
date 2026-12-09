@@ -266,6 +266,35 @@ PortTCP=(
   ["42004"]="Utilizado por Percona Monitoring Management para recabar métricas de ProxySQL."
   ["45003"]="Calivent herramienta de administración remota SSH con análisis de paquetes."
   ["60666"]="SSH personalizado."
+  ["636"]="LDAPS - LDAP sobre SSL/TLS"
+  ["873"]="rsync - Sincronización de archivos"
+  ["1194"]="OpenVPN"
+  ["2375"]="Docker Daemon API sin TLS"
+  ["2376"]="Docker Daemon API con TLS"
+  ["3000"]="Servicio Web / Grafana / Node.js"
+  ["4444"]="Metasploit / Puerto común de troyanos"
+  ["5060"]="SIP - Telefonía VoIP"
+  ["5061"]="SIP-TLS - Telefonía VoIP cifrada"
+  ["5555"]="Android Debug Bridge (ADB)"
+  ["5672"]="AMQP / RabbitMQ"
+  ["5901"]="VNC - Display :1"
+  ["5985"]="WinRM - Administración remota Windows HTTP"
+  ["5986"]="WinRM - Administración remota Windows HTTPS"
+  ["6379"]="Redis - Base de datos en memoria"
+  ["6443"]="Kubernetes API Server"
+  ["8081"]="HTTP Alternativo / Paneles Web"
+  ["8291"]="MikroTik WinBox"
+  ["8443"]="HTTPS Alternativo"
+  ["8728"]="MikroTik RouterOS API"
+  ["8729"]="MikroTik RouterOS API-SSL"
+  ["8883"]="MQTT sobre TLS"
+  ["8888"]="HTTP Alternativo / Jupyter / Paneles"
+  ["9000"]="PHP-FPM / Portainer / SonarQube"
+  ["9090"]="Prometheus / Cockpit / Web Admin"
+  ["9100"]="Impresoras JetDirect / Prometheus Node Exporter"
+  ["9200"]="Elasticsearch HTTP API"
+  ["9418"]="Git Daemon"
+  ["11211"]="Memcached"
 )
 
 PortUDP=(
@@ -303,6 +332,14 @@ PortUDP=(
   ["6350"]="Gnutella"
   ["6355"]="Gnutella"
   ["7100"]="Servidor de Fuentes X11"
+  ["1434"]="Microsoft SQL Server Browser"
+  ["1900"]="SSDP / UPnP - Descubrimiento de dispositivos"
+  ["4500"]="IPsec NAT-T"
+  ["5353"]="mDNS / Bonjour - Descubrimiento en LAN"
+  ["5678"]="MikroTik MNDP - Neighbor Discovery"
+  ["11211"]="Memcached"
+  ["20561"]="MikroTik MAC-WinBox"
+  ["51820"]="WireGuard VPN"
 )
 
 cleanup() {
@@ -334,6 +371,45 @@ function escapeHtml() {
   printf '%s' "${1:-}" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&#39;/g'
 }
 
+function inferProtocol() {
+  local proto="${1:-}"
+  local logtype="${2:-}"
+  local port="${3:-}"
+
+  if [ -n "${proto}" ] && [ "${proto}" != "-" ] && [ "${proto}" != "null" ]; then
+    printf '%s' "${proto^^}"
+    return
+  fi
+
+  if [[ "${logtype}" =~ ^[0-9]+$ ]]; then
+    case "${logtype}" in
+      10001|11001|13001|15001)
+        printf '%s' "UDP"
+        return
+        ;;
+      [2-9][0-9][0-9][0-9]|12[0-9][0-9][0-9]|14[0-9][0-9][0-9]|16[0-9][0-9][0-9]|17[0-9][0-9][0-9])
+        printf '%s' "TCP"
+        return
+        ;;
+    esac
+  fi
+
+  if [ -n "${port}" ] && [ "${port}" != "-" ] && [ "${port}" != "-1" ]; then
+    case "${port}" in
+      53|67|68|69|123|137|138|161|162|500|514|520|1434|1900|4500|5060|5353|5678|20561|51820)
+        printf '%s' "UDP"
+        return
+        ;;
+      *)
+        printf '%s' "TCP"
+        return
+        ;;
+    esac
+  fi
+
+  printf '%s' "-"
+}
+
 function resolvePortDescription() {
   local port="${1:-}"
   local proto="${2:-}"
@@ -352,6 +428,18 @@ function resolvePortDescription() {
     desc="${PortTCP[${port}]:-${PortUDP[${port}]:-}}"
   fi
 
+  if [ -z "${desc}" ] || [ "${desc}" = "-" ]; then
+    if [ -r "/etc/services" ]; then
+      local proto_lc="${proto,,}"
+      [ "${proto_lc}" != "tcp" ] && [ "${proto_lc}" != "udp" ] && proto_lc="tcp"
+      local svc_name
+      svc_name=$(awk -v p="${port}/${proto_lc}" '$1 !~ /^#/ && $2 == p { print $1; exit }' /etc/services 2>/dev/null)
+      if [ -n "${svc_name}" ]; then
+        desc="Servicio IANA: ${svc_name}"
+      fi
+    fi
+  fi
+
   printf '%s' "${desc:--}"
 }
 
@@ -364,7 +452,7 @@ function computeLogStats() {
   local parsed
   parsed=$(jq -R 'fromjson? // empty' <"${log_file}" | jq -rs '
     map({
-      local_time_adjusted: (.local_time_adjusted // .local_time // "-"),
+      local_time_adjusted: ((.local_time_adjusted // .local_time // "-") | tostring | sub("\\.[0-9]+$"; "")),
       logtype: (if (.logtype == null or .logtype == "") then "-" else (.logtype | tostring) end),
       proto: (if (.logdata.PROTO == null or .logdata.PROTO == "" or .logdata.PROTO == "null") then "-" else (.logdata.PROTO | tostring) end),
       src_host: (if (.src_host == null or .src_host == "") then "-" else (.src_host | tostring) end),
@@ -392,6 +480,7 @@ function computeLogStats() {
     last_date="${local_time_adjusted}"
 
     if [[ "${logtype}" =~ ^[0-9]+$ ]] && [ "${logtype}" -ge "${LOW_DANGER_MSG_GE_THAN}" ]; then
+      proto=$(inferProtocol "${proto}" "${logtype}" "${dst_port}")
       if [ "${src_host}" != "-" ]; then
         sourceIP["${src_host}"]=$(( ${sourceIP["${src_host}"]:-0} + 1 ))
       fi
@@ -451,9 +540,13 @@ function computeLogStats() {
       local p_proto="${port_key#*|}"
       local p_desc
       p_desc=$(resolvePortDescription "${p_num}" "${p_proto}")
+      local proto_cell="<span style='color:#64748b;'>—</span>"
+      if [ -n "${p_proto}" ] && [ "${p_proto}" != "-" ]; then
+        proto_cell=$(renderBadge "INFO" "$(escapeHtml "${p_proto}")")
+      fi
       local cols=(
         "<code>$(escapeHtml "${p_num}")</code>"
-        "$(renderBadge "INFO" "$(escapeHtml "${p_proto}")")"
+        "${proto_cell}"
         "<b>$(escapeHtml "${count}")</b>"
         "$(escapeHtml "${p_desc}")"
       )
@@ -479,7 +572,7 @@ function sendMail() {
   local extracted
   extracted=$(printf '%s' "${raw_msg}" | jq -r '
     map({
-      local_time_adjusted: (.local_time_adjusted // .local_time // "-"),
+      local_time_adjusted: ((.local_time_adjusted // .local_time // "-") | tostring | sub("\\.[0-9]+$"; "")),
       logtype: (if (.logtype == null or .logtype == "") then "-" else (.logtype | tostring) end),
       proto: (if (.logdata.PROTO == null or .logdata.PROTO == "" or .logdata.PROTO == "null") then "-" else (.logdata.PROTO | tostring) end),
       src_host: (if (.src_host == null or .src_host == "") then "-" else (.src_host | tostring) end),
@@ -487,7 +580,15 @@ function sendMail() {
       dst_host: (if (.dst_host == null or .dst_host == "") then "-" else (.dst_host | tostring) end),
       dst_port: (if (.dst_port == null or .dst_port == "" or .dst_port == -1) then "-" else (.dst_port | tostring) end),
       node_id: (if (.node_id == null or .node_id == "") then "-" else (.node_id | tostring) end),
-      logdata: (if (.logdata == null or .logdata == "") then "-" else (.logdata | tojson) end)
+      logdata: (
+        if (.logdata == null or .logdata == "") then "-"
+        elif (.logdata | type) == "object" and (.logdata.msg?.logdata? != null) then (.logdata.msg.logdata | tostring)
+        elif (.logdata | type) == "object" and ((.logdata.msg? | type) == "string") then .logdata.msg
+        elif (.logdata | type) == "object" then
+          ([.logdata | to_entries[] | select(.key != "PROTO") | "\(.key): \(.value)"] | if length == 0 then "-" else join(" | ") end)
+        else (.logdata | tostring)
+        end
+      )
     })
     | .[]
     | [.local_time_adjusted, .logtype, .proto, .src_host, .src_port, .dst_host, .dst_port, .node_id, .logdata]
@@ -495,7 +596,7 @@ function sendMail() {
   ')
 
   local headers=("Fecha" "Tipo" "Origen" "Destino" "Datos")
-  local widths=("16%" "18%" "24%" "22%" "20%")
+  local widths=("14%" "16%" "22%" "20%" "28%")
   local table_rows=""
   local alt_row=false
   local event_count=0
@@ -518,6 +619,7 @@ function sendMail() {
     [ -z "${local_time_adjusted}" ] && continue
     event_count=$((event_count + 1))
 
+    proto=$(inferProtocol "${proto}" "${logtype}" "${dst_port}")
     local logtype_desc="${LogTypes[${logtype}]:-${logtype}}"
     local port_desc
     port_desc=$(resolvePortDescription "${dst_port}" "${proto}")
@@ -533,20 +635,54 @@ function sendMail() {
       dst_endpoint="${dst_host}:${dst_port}"
     fi
 
+    local fecha_cell
+    if [[ "${local_time_adjusted}" == *" "* ]]; then
+      local f_date="${local_time_adjusted%% *}"
+      local f_time="${local_time_adjusted#* }"
+      fecha_cell="$(escapeHtml "${f_date}")<br><span style='color:#64748b; font-size:11px;'>$(escapeHtml "${f_time}")</span>"
+    else
+      fecha_cell="$(escapeHtml "${local_time_adjusted}")"
+    fi
+
     local tipo_cell
-    tipo_cell="$(renderBadge "${badge_status}" "$(escapeHtml "${logtype_desc}")" true)<br><small style='color:#64748b;'>Proto: <b>$(escapeHtml "${proto}")</b></small>"
+    tipo_cell="$(renderBadge "${badge_status}" "$(escapeHtml "${logtype_desc}")" true)"
+    if [ -n "${proto}" ] && [ "${proto}" != "-" ]; then
+      tipo_cell+="<br><small style='color:#64748b;'>Proto: <b>$(escapeHtml "${proto}")</b></small>"
+    fi
 
     local origen_cell
-    origen_cell="<code>$(escapeHtml "${src_endpoint}")</code><br><span style='color:#475569; font-size:11px;'>$(escapeHtml "${owner}")</span>"
+    if [ "${src_host}" = "-" ] || [ -z "${src_host}" ]; then
+      origen_cell="<span style='color:#64748b;'>Sistema local</span>"
+    else
+      local owner="${KnownUsers[${src_host}]:-}"
+      local owner_html="<span style='color:#94a3b8; font-size:11px;'><i>IP no inventariada</i></span>"
+      if [ -n "${owner}" ]; then
+        owner_html="<span style='color:#475569; font-size:11px;'>$(escapeHtml "${owner}")</span>"
+      fi
+      origen_cell="<code>$(escapeHtml "${src_endpoint}")</code><br>${owner_html}"
+    fi
 
-    local destino_cell
-    destino_cell="<code>$(escapeHtml "${dst_endpoint}")</code><br><span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span><br><small style='color:#64748b;'>Nodo: $(escapeHtml "${node_id}")</small>"
+    local destino_cell=""
+    if [ "${dst_host}" != "-" ] && [ -n "${dst_host}" ]; then
+      destino_cell="<code>$(escapeHtml "${dst_endpoint}")</code>"
+      if [ "${port_desc}" != "-" ] && [ -n "${port_desc}" ]; then
+        destino_cell+="<br><span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span>"
+      fi
+    elif [ "${port_desc}" != "-" ] && [ -n "${port_desc}" ]; then
+      destino_cell="<span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span>"
+    else
+      destino_cell="<span style='color:#64748b;'>$(escapeHtml "${node_id}")</span>"
+    fi
 
     local datos_cell
-    datos_cell="<code style='font-size:11px;'>$(escapeHtml "${logdata}")</code>"
+    if [ "${logdata}" = "-" ] || [ -z "${logdata}" ]; then
+      datos_cell="<span style='color:#94a3b8;'>—</span>"
+    else
+      datos_cell="<span style='font-size:12px; color:#1e293b;'>$(escapeHtml "${logdata}")</span>"
+    fi
 
     local cols=(
-      "$(escapeHtml "${local_time_adjusted}")"
+      "${fecha_cell}"
       "${tipo_cell}"
       "${origen_cell}"
       "${destino_cell}"
