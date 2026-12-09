@@ -237,6 +237,7 @@ WantedBy=multi-user.target
 sudo cp "${SCRIPT_DIR}/listenerOpenCanary.sh" "/root/listenerOpenCanary.sh"
 sudo cp "${SCRIPT_DIR}/configs.sh" "/root/configs.sh"
 sudo cp "${SCRIPT_DIR}/include.sh" "/root/include.sh"
+sudo cp "${SCRIPT_DIR}/knownUsers.txt" "/root/knownUsers.txt"
 sudo chmod +x "/root/listenerOpenCanary.sh"
 
 echo "

@@ -29,6 +29,10 @@ listenerOpenCanaryScriptName="listenerOpenCanary.sh"
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 
+if [ -z ${includeScriptName+x} ]; then
+  source "${SCRIPT_DIR}/include.sh"
+fi
+
 #if [[ $(/usr/bin/id -u) -ne 0 ]]; then
 #  echo "not running as root"
 #  exit 1
@@ -36,6 +40,13 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 
 if [ -z ${configScriptName+x} ]; then
   source "${SCRIPT_DIR}/configs.sh"
+fi
+
+if [ -f "${SCRIPT_DIR}/knownUsers.txt" ]; then
+  # shellcheck source=/dev/null
+  source "${SCRIPT_DIR}/knownUsers.txt"
+else
+  declare -A KnownUsers=()
 fi
 
 if [ -z ${reportOpenCanaryLowDangerTo+x} ]; then
@@ -51,318 +62,6 @@ if [ -z ${reportOpenCanaryDangerTo+x} ]; then
 else
   echo "reportOpenCanaryDangerTo is set to '${reportOpenCanaryDangerTo}'"
 fi
-
-declare -A KnownUsers
-KnownUsers=(
-  ["190.11.141.242"]="Router ITT"
-  ["190.11.141.248"]="developer.cevt.ar"
-  ["190.11.141.243"]="mail.cevt.ar"
-  ["190.11.141.244"]="web.cevt.ar"
-  ["190.11.141.245"]="net.cevt.ar"
-  ["190.11.141.246"]="itt.cevt.ar"
-  ["190.11.141.249"]="Wifi 7mo"
-  ["181.98.22.146"]="Router ITT"
-  ["181.98.22.147"]="developer.cevt.ar"
-  ["181.98.22.148"]="mail.cevt.ar"
-  ["181.98.22.149"]="web.cevt.ar"
-  ["181.98.22.150"]="net.cevt.ar"
-  ["181.98.22.151"]="itt.cevt.ar"
-  ["181.98.22.153"]="Wifi 7mo"
-  ["192.168.0.141"]="ADMIN - -1 - Mantenimiento - Damian Miscoff - PC - CEVT-000214 - CPU-204"
-  ["192.168.1.141"]="ADMIN - -1 - Mantenimiento - Damian Miscoff - PC - CEVT-000214 - CPU-204"
-  ["192.168.1.151"]="ADMIN - 0 - Atencion a Usuarios - Candida Medina - IMPRESORA - HP M404 - CEVT-000047"
-  ["192.168.1.65"]="ADMIN - 0 - Atencion a Usuarios - Candida Medina - PC - CEVT-000589 - CPU-287"
-  ["192.168.0.65"]="ADMIN - 0 - Atencion a Usuarios - Candida Medina - PC - CEVT-000589 - CPU-287"
-  ["192.168.0.60"]="ADMIN - 0 - Atencion a Usuarios - Maria Lucia Di Miscia - PC - CEVT-000661 - CPU-293"
-  ["192.168.1.60"]="ADMIN - 0 - Atencion a Usuarios - Maria Lucia Di Miscia - PC - CEVT-000661 - CPU-293"
-  ["192.168.1.144"]="ADMIN - 0 - Atencion a Usuarios - PASANTE - PC - CEVT-000341 - CPU-270"
-  ["192.168.0.144"]="ADMIN - 0 - Atencion a Usuarios - PASANTE - PC - CEVT-000341 - CPU-270"
-  ["192.168.1.111"]="ADMIN - 0 - Atencion a Usuarios - Pasillo - IMPRESORA - Brother DCP-8150 - CEVT-000044"
-  ["192.168.1.146"]="ADMIN - 0 - Atencion a Usuarios - Victoria Martinez - IMPRESORA - HP M404 - CEVT-000046"
-  ["192.168.1.71"]="ADMIN - 0 - Atencion a Usuarios - Victoria Martinez - PC - CEVT-000655 - CPU-292"
-  ["192.168.0.71"]="ADMIN - 0 - Atencion a Usuarios - Victoria Martinez - PC - CEVT-000655 - CPU-292"
-  ["192.168.1.30"]="ADMIN - 0 - Caja 1 - Agustina Bianco - PC - CEVT-000382 - CPU-083"
-  ["192.168.1.92"]="ADMIN - 0 - Caja 2 - VACANTE - PC - CEVT-000388 - CPU-211"
-  ["192.168.1.91"]="ADMIN - 0 - Caja 3 - Mariano Carpanetti - PC - CEVT-000925 - CPU-210"
-  ["192.168.0.91"]="ADMIN - 0 - Caja 3 - Mariano Carpanetti - PC - CEVT-000925 - CPU-210"
-  ["192.168.1.93"]="ADMIN - 0 - Caja 4  - Sonia Tisera - PC - CEVT-000400 - CPU-082"
-  ["192.168.0.93"]="ADMIN - 0 - Caja 4  - Sonia Tisera - PC - CEVT-000400 - CPU-082"
-  ["192.168.1.90"]="ADMIN - 0 - Caja 5 - Antonella Ronco - PC - CEVT-000101 - CPU-225"
-  ["192.168.0.90"]="ADMIN - 0 - Caja 5 - Antonella Ronco - PC - CEVT-000101 - CPU-225"
-  ["192.168.1.97"]="ADMIN - 0 - Cajas - Pasillo - IMPRESORA - HP 402 - CEVT-000043"
-  ["192.168.1.192"]="ADMIN - 0 - Cajas - TURNOS - Pantalla"
-  ["192.168.1.193"]="ADMIN - 0 - Cajas - TURNOS - Tickets"
-  ["192.168.0.193"]="ADMIN - 0 - Cajas - TURNOS - Tickets"
-  ["192.168.1.39"]="ADMIN - 0 - Deudores - Leandro Toselli - PC - CEVT-000595 - CPU-286"
-  ["192.168.0.39"]="ADMIN - 0 - Deudores - Leandro Toselli - PC - CEVT-000595 - CPU-286"
-  ["192.168.1.149"]="ADMIN - 0 - Deudores - Sebastian Puigrredon - IMPRESORA - HP M401 - CEVT-000050"
-  ["192.168.1.64"]="ADMIN - 0 - Deudores - Sebastian Puigrredon - PC - CEVT-000329 - CPU-216"
-  ["192.168.0.64"]="ADMIN - 0 - Deudores - Sebastian Puigrredon - PC - CEVT-000329 - CPU-216"
-  ["192.168.1.109"]="ADMIN - 0 - Deudores - Sergio Di Martino - IMPRESORA - HP M401 - CEVT-000049"
-  ["192.168.1.72"]="ADMIN - 0 - Deudores - Sergio Di Martino - PC - CEVT-000335	- CPU-217"
-  ["192.168.0.72"]="ADMIN - 0 - Deudores - Sergio Di Martino - PC - CEVT-000335	- CPU-217"
-  ["192.168.1.70"]="ADMIN - 0 - Recepcion - Cristian Carpanetti - PC - CEVT-000348 - CPU-227"
-  ["192.168.0.70"]="ADMIN - 0 - Recepcion - Cristian Carpanetti - PC - CEVT-000348 - CPU-227"
-  ["192.168.1.145"]="ADMIN - 0 - Recepcion - Silvana Gimenez - IMPRESORA - HP M404 - CEVT-000045"
-  ["192.168.1.73"]="ADMIN - 0 - Recepcion - Silvana Gimenez - PC	- CEVT-000375	- CPU-259"
-  ["192.168.0.73"]="ADMIN - 0 - Recepcion - Silvana Gimenez - PC	- CEVT-000375	- CPU-259"
-  ["192.168.0.250"]="ADMIN - 1 - Sala de reuniones - CAPACITACION - PC - CEVT-000441 - CPU-236"
-  ["192.168.1.250"]="ADMIN - 1 - Sala de reuniones - CAPACITACION - PC - CEVT-000441 - CPU-236"
-  ["192.168.1.75"]="ADMIN - 1 - Secretaria del Consejo - Juan Carlos Rodriguez - PC - CEVT-000427 - CPU-255"
-  ["192.168.0.75"]="ADMIN - 1 - Secretaria del Consejo - Juan Carlos Rodriguez - PC - CEVT-000427 - CPU-255"
-  ["192.168.1.45"]="ADMIN - 2 - Gerencia Administrativa - Dario Moreira - PC - CEVT-000264 - CPU-208"
-  ["192.168.0.45"]="ADMIN - 2 - Gerencia Administrativa - Dario Moreira - PC - CEVT-000264 - CPU-208"
-  ["192.168.1.37"]="ADMIN - 2 - REC y PAGOS - Adrian Llopiz - PC - CEVT-000877 - CPU-283"
-  ["192.168.0.37"]="ADMIN - 2 - REC y PAGOS - Adrian Llopiz - PC - CEVT-000877 - CPU-283"
-  ["192.168.1.40"]="ADMIN - 2 - REC y PAGOS - Ariel Viano - PC - CEVT-000699 - CPU-297"
-  ["192.168.0.40"]="ADMIN - 2 - REC y PAGOS - Ariel Viano - PC - CEVT-000699 - CPU-297"
-  ["192.168.1.113"]="ADMIN - 2 - REC y PAGOS - Ariel/Silvana - IMPRESORA - HP M401 - CEVT-000052"
-  ["192.168.1.132"]="ADMIN - 2 - REC y PAGOS - Federico Bazetti - IMPRESORA - HP M404 - CEVT-000895"
-  ["192.168.1.143"]="ADMIN - 2 - REC y PAGOS - Federico Bazzetti - PC - CEVT-000207 - CPU-220"
-  ["192.168.0.143"]="ADMIN - 2 - REC y PAGOS - Federico Bazzetti - PC - CEVT-000207 - CPU-220"
-  ["192.168.1.28"]="ADMIN - 2 - REC y PAGOS - Federico Bazzetti - PC - CEVT-000687 - CPU-295"
-  ["192.168.0.28"]="ADMIN - 2 - REC y PAGOS - Federico Bazzetti - PC - CEVT-000687 - CPU-295"
-  ["192.168.1.25"]="ADMIN - 2 - REC y PAGOS - Roman Rossi - PC - CEVT-000229 - CPU-231"
-  ["192.168.0.25"]="ADMIN - 2 - REC y PAGOS - Roman Rossi - PC - CEVT-000229 - CPU-231"
-  ["192.168.1.102"]="ADMIN - 2 - REC y PAGOS - Roman/Valeria - IMPRESORA - HP M401 - CEVT-000030"
-  ["192.168.1.42"]="ADMIN - 2 - REC y PAGOS - Rosana Buljubasich - PC - CEVT-000190 - CPU-207"
-  ["192.168.0.42"]="ADMIN - 2 - REC y PAGOS - Rosana Buljubasich - PC - CEVT-000190 - CPU-207"
-  ["192.168.1.221"]="ADMIN - 2 - REC y PAGOS - Silvana Foresi - PC - CEVT-000368 - CPU-212"
-  ["192.168.0.221"]="ADMIN - 2 - REC y PAGOS - Silvana Foresi - PC - CEVT-000368 - CPU-212"
-  ["192.168.1.27"]="ADMIN - 2 - REC y PAGOS - Valeria Airasca - PC	- CEVT-000693	- CPU-296"
-  ["192.168.0.27"]="ADMIN - 2 - REC y PAGOS - Valeria Airasca - PC	- CEVT-000693	- CPU-296"
-  ["192.168.1.116"]="ADMIN - 2 - Segundo piso - Pasillo - IMPRESORA - Brother DCP-L5600 - CEVT-000272"
-  ["192.168.1.110"]="ADMIN - 2 - Usuarios - Alejandra Correa - IMPRESORA - HP P4515 - CEVT-000009"
-  ["192.168.1.68"]="ADMIN - 2 - Usuarios - Alejandra Correa - PC - CEVT-000250 - CPU-203"
-  ["192.168.0.68"]="ADMIN - 2 - Usuarios - Alejandra Correa - PC - CEVT-000250 - CPU-203"
-  ["192.168.1.29"]="ADMIN - 2 - Usuarios - Alejandra Correa - PC - CEVT-000575 - CPU-289"
-  ["192.168.0.29"]="ADMIN - 2 - Usuarios - Alejandra Correa - PC - CEVT-000575 - CPU-289"
-  ["192.168.0.23"]="ADMIN - 2 - Usuarios - Brenda Roldan - PC - CEVT-000572 - CPU-288"
-  ["192.168.1.23"]="ADMIN - 2 - Usuarios - Brenda Roldan - PC - CEVT-000572 - CPU-288"
-  ["192.168.0.53"]="ADMIN - 2 - Usuarios - Cecilia Nievas - PC - CEVT-000789 - CPU-303"
-  ["192.168.1.53"]="ADMIN - 2 - Usuarios - Cecilia Nievas - PC - CEVT-000789 - CPU-303"
-  ["192.168.1.148"]="ADMIN - 2 - Usuarios - Daniel Ureta - IMPRESORA - HP M404 - CEVT-000036"
-  ["192.168.1.66"]="ADMIN - 2 - Usuarios - Daniel Ureta - PC - CEVT-000273 - CPU-262"
-  ["192.168.0.66"]="ADMIN - 2 - Usuarios - Daniel Ureta - PC - CEVT-000273 - CPU-262"
-  ["192.168.1.103"]="ADMIN - 2 - Usuarios - Facturacion - IMPRESORA - Lexmark MS812 - CEVT-000038	(REPUESTO)"
-  ["192.168.1.135"]="ADMIN - 2 - Usuarios - Facturacion - IMPRESORA - Ricoh MP7502 - CEVT-000896"
-  ["192.168.1.147"]="ADMIN - 2 - Usuarios - Laura Viano - IMPRESORA - HP M404 - CEVT-000035"
-  ["192.168.1.62"]="ADMIN - 2 - Usuarios - Laura Viano - PC - CEVT-000280 - CPU-234"
-  ["192.168.0.62"]="ADMIN - 2 - Usuarios - Laura Viano - PC - CEVT-000280 - CPU-234"
-  ["192.168.1.158"]="ADMIN - 2 - Usuarios - Paula Viano - IMPRESORA - HP M404 - CEVT-000739"
-  ["192.168.1.63"]="ADMIN - 2 - Usuarios - Paula Viano - PC - CEVT-000607 - CPU-290"
-  ["192.168.0.63"]="ADMIN - 2 - Usuarios - Paula Viano - PC - CEVT-000607 - CPU-290"
-  ["192.168.1.32"]="ADMIN - 2 - Usuarios - Vanina Tome - PC - CEVT-000649 - CPU-291"
-  ["192.168.0.32"]="ADMIN - 2 - Usuarios - Vanina Tome - PC - CEVT-000649 - CPU-291"
-  ["192.168.1.35"]="ADMIN - 3 - Compras - Walter Ruiz - PC - CEVT-000175 - CPU-232"
-  ["192.168.0.35"]="ADMIN - 3 - Compras - Walter Ruiz - PC - CEVT-000175 - CPU-232"
-  ["192.168.1.31"]="ADMIN - 3 - Datacenter - Carlos Durand - PC - CEVT-000985 - CPU-088"
-  ["192.168.0.31"]="ADMIN - 3 - Datacenter - Carlos Durand - PC - CEVT-000985 - CPU-088"
-  ["192.168.1.44"]="ADMIN - 3 - Datacenter - Carlos Durand - PC - CPU-268"
-  ["192.168.0.44"]="ADMIN - 3 - Datacenter - Carlos Durand - PC - CPU-268"
-  ["192.168.1.16"]="ADMIN - 3 - Datacenter - FREENAS .14 y .15 - Servidor - CEVT-000499"
-  ["192.168.1.154"]="ADMIN - 3 - Datacenter - Facturas Online - PC - CEVT-000523 - CPU-206"
-  ["192.168.0.154"]="ADMIN - 3 - Datacenter - Facturas Online - PC - CEVT-000523 - CPU-206"
-  ["192.168.0.120"]="ADMIN - 3 - Datacenter - IPDIFF - PC - CEVT-000322 - CPU-218"
-  ["192.168.1.120"]="ADMIN - 3 - Datacenter - IPDIFF - PC - CEVT-000322 - CPU-218"
-  ["192.168.200.120"]="ADMIN - 3 - Datacenter - IPDIFF - PC - CEVT-000322 - CPU-218"
-  ["192.168.1.231"]="ADMIN - 3 - Datacenter - Monitoreo - PC - CEVT-000355 - CPU-228"
-  ["192.168.0.231"]="ADMIN - 3 - Datacenter - Monitoreo - PC - CEVT-000355 - CPU-228"
-  ["192.168.1.134"]="ADMIN - 3 - Datacenter - Procesamiento - IMPRESORA - HP P4515 - CEVT-000037 (REPUESTO)"
-  ["192.168.0.20"]="ADMIN - 3 - Datacenter - Q-NAP - NAS - CEVT-000530 - CPU-267"
-  ["192.168.1.20"]="ADMIN - 3 - Datacenter - Q-NAP - NAS - CEVT-000530 - CPU-267"
-  ["192.168.0.5"]="ADMIN - 3 - Datacenter - Servidor - CEVT-000495"
-  ["192.168.1.5"]="ADMIN - 3 - Datacenter - Servidor - CEVT-000495"
-  ["192.168.0.17"]="ADMIN - 3 - Datacenter - Turnos Caja - Servidor - CEVT-000986 - CPU-229"
-  ["192.168.1.17"]="ADMIN - 3 - Datacenter - Turnos Caja - Servidor - CEVT-000986 - CPU-229"
-  ["192.168.1.69"]="ADMIN - 3 - Gerencia - Alberto Corradini - PC - CEVT-000416 - CPU-251"
-  ["192.168.0.69"]="ADMIN - 3 - Gerencia - Alberto Corradini - PC - CEVT-000416 - CPU-251"
-  ["192.168.0.138"]="ADMIN - 3 - Personal - Angelo Rossi - PC - CEVT-000161 - CPU-276"
-  ["192.168.1.138"]="ADMIN - 3 - Personal - Angelo Rossi - PC - CEVT-000161 - CPU-276"
-  ["192.168.1.119"]="ADMIN - 3 - Personal - Daniel Bonfanti - IMPRESORA - HP M402 - CEVT-000016"
-  ["192.168.0.137"]="ADMIN - 3 - Personal - Daniel Bonfanti - PC - CEVT-000600 - CPU-282"
-  ["192.168.1.137"]="ADMIN - 3 - Personal - Daniel Bonfanti - PC - CEVT-000600 - CPU-282"
-  ["192.168.1.94"]="ADMIN - 3 - Personal - Luisina Ali - IMPRESORA - HP M402 - CEVT-000014"
-  ["192.168.1.61"]="ADMIN - 3 - Personal - Luisina Ali - PC - CEVT-000154 - CPU-258"
-  ["192.168.0.61"]="ADMIN - 3 - Personal - Luisina Ali - PC - CEVT-000154 - CPU-258"
-  ["192.168.1.133"]="ADMIN - 3 - Procesamiento - Dardo Mobilia - IMPRESORA - HP M404 - CEVT-000962"
-  ["192.168.1.46"]="ADMIN - 3 - Procesamiento - Dardo Mobilia - PC - CEVT-000088 - CPU-213"
-  ["192.168.0.46"]="ADMIN - 3 - Procesamiento - Dardo Mobilia - PC - CEVT-000088 - CPU-213"
-  ["192.168.1.43"]="ADMIN - 3 - Procesamiento - Dardo Mobilia - PC - CEVT-000095 - CPU-084"
-  ["192.168.0.43"]="ADMIN - 3 - Procesamiento - Dardo Mobilia - PC - CEVT-000095 - CPU-084"
-  ["192.168.1.106"]="ADMIN - 3 - Procesamiento - Ex Raul Sanchez - IMPRESORA - HP M401 - CEVT-000006"
-  ["192.168.1.26"]="ADMIN - 3 - Procesamiento - Ex Raul Sanchez - PC - CEVT-000080 - CPU-091"
-  ["192.168.0.22"]="ADMIN - 3 - Procesamiento - Ex Raul Sanchez - PC - CEVT-000668 - CPU-294"
-  ["192.168.1.22"]="ADMIN - 3 - Procesamiento - Ex Raul Sanchez - PC - CEVT-000668 - CPU-294"
-  ["192.168.1.153"]="ADMIN - 3 - Procesamiento - Federico Ruiz - IMPRESORA - HP M401 - CEVT-000011"
-  ["192.168.0.157"]="ADMIN - 3 - Procesamiento - Federico Ruiz - PC - CEVT-000108 - CPU-275"
-  ["192.168.1.157"]="ADMIN - 3 - Procesamiento - Federico Ruiz - PC - CEVT-000108 - CPU-275"
-  ["192.168.1.105"]="ADMIN - 3 - Procesamiento - Martin Vieguer - IMPRESORA - HP M203 - CEVT-000008"
-  ["192.168.1.34"]="ADMIN - 3 - Procesamiento - Martin Vieguer - PC - CEVT-000889 - CPU-285"
-  ["192.168.0.34"]="ADMIN - 3 - Procesamiento - Martin Vieguer - PC - CEVT-000889 - CPU-285"
-  ["192.168.0.81"]="ADMIN - 3 - Secretaria Gerencia - Ana Dominguez - PC- CEVT-000447 - CPU-219"
-  ["192.168.1.81"]="ADMIN - 3 - Secretaria Gerencia - Ana Dominguez - PC- CEVT-000447 - CPU-219"
-  ["192.168.1.136"]="ADMIN - 3 - Secretaria de Gerencia - Ana Dominguez - IMPRESORA - HP P3015 - CEVT-000970"
-  ["192.168.1.112"]="ADMIN - 3 - Tercer piso - Pasillo - IMPRESORA - Brother MCF-8950 - CEVT-000018"
-  ["192.168.1.36"]="ADMIN - 7 - Contabilidad - Auditor Externo - PC - CEVT-000243 - CPU-201"
-  ["192.168.0.36"]="ADMIN - 7 - Contabilidad - Auditor Externo - PC - CEVT-000243 - CPU-201"
-  ["192.168.1.99"]="ADMIN - 7 - Contabilidad - Graciela Cozzi - IMPRESORA - HP M402 - CEVT-000034"
-  ["192.168.1.38"]="ADMIN - 7 - Contabilidad - Graciela Cozzi - PC - CEVT-000558 - CPU-280"
-  ["192.168.0.38"]="ADMIN - 7 - Contabilidad - Graciela Cozzi - PC - CEVT-000558 - CPU-280"
-  ["192.168.1.107"]="ADMIN - 7 - Contabilidad - Pia Corradini - IMPRESORA - HP M402 - CEVT-000032"
-  ["192.168.1.33"]="ADMIN - 7 - Contabilidad - Pia Corradini - PC - CEVT-000256 - CPU-279"
-  ["192.168.0.33"]="ADMIN - 7 - Contabilidad - Pia Corradini - PC - CEVT-000256 - CPU-279"
-  ["192.168.0.84"]="ADMIN - 7 - Sistemas IT - Cobranza Maggiolo - PC - CEVT-000169 - CPU-209"
-  ["192.168.1.84"]="ADMIN - 7 - Sistemas IT - Cobranza Maggiolo - PC - CEVT-000169 - CPU-209"
-  ["192.168.0.253"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - Honeypot"
-  ["192.168.1.253"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - Honeypot"
-  ["192.168.0.155"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - Notebook"
-  ["192.168.1.155"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - Notebook"
-  ["192.168.0.150"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - PC - CEVT-000748 - CPU-298"
-  ["192.168.1.150"]="ADMIN - 7 - Sistemas IT - Franco Pellegrini - PC - CEVT-000748 - CPU-298"
-  ["192.168.0.254"]="ADMIN - 7 - Sistemas IT - Instalacion y mantenimiento - PC"
-  ["192.168.1.254"]="ADMIN - 7 - Sistemas IT - Instalacion y mantenimiento - PC"
-  ["192.168.1.156"]="ADMIN - 7 - Sistemas IT - Martin Rossi - PC - CEVT-000783 - CPU-301"
-  ["192.168.0.156"]="ADMIN - 7 - Sistemas IT - Martin Rossi - PC - CEVT-000783 - CPU-301"
-  ["192.168.1.232"]="ADMIN - 7 - Sistemas IT - Monitoreo - PC - CEVT-000137 - CPU-226"
-  ["192.168.0.232"]="ADMIN - 7 - Sistemas IT - Monitoreo - PC - CEVT-000137 - CPU-226"
-  ["192.168.0.24"]="ADMIN - 7 - Sistemas IT - Omar Pellegini - PC - CEVT-000072 - CPU-271"
-  ["192.168.1.24"]="ADMIN - 7 - Sistemas IT - Omar Pellegini - PC - CEVT-000072 - CPU-271"
-  ["192.168.1.159"]="ADMIN - 7 - Sistemas-IT - Fotocopias - IMPRESORA - Brother DCP-L2540 - CEVT-000007"
-  ["192.168.1.118"]="ADMIN - 7 - Sistemas-IT - Martin/Franco - IMPRESORA - HP M402 - CEVT-000010"
-  ["192.168.1.77"]="ADMIN - 8 - Banda Ancha - Banda Ancha CMTS - PC - CPU-072"
-  ["192.168.0.77"]="ADMIN - 8 - Banda Ancha - Banda Ancha CMTS - PC - CPU-072"
-  ["192.168.0.142"]="ADMIN - 8 - Banda Ancha - Javier Gatti - PC - CEVT-000454 - CPU-260"
-  ["192.168.1.142"]="ADMIN - 8 - Banda Ancha - Javier Gatti - PC - CEVT-000454 - CPU-260"
-  ["192.168.1.78"]="ADMIN - 8 - Banda Ancha - Mauricio Gimenez - PC - CEVT-000460 - CPU-277"
-  ["192.168.0.78"]="ADMIN - 8 - Banda Ancha - Mauricio Gimenez - PC - CEVT-000460 - CPU-277"
-  ["192.168.0.140"]="ADMIN - 8 - Legales - Lucia Ledesma - PC - CEVT-000775 - CPU-300"
-  ["192.168.1.140"]="ADMIN - 8 - Legales - Lucia Ledesma - PC - CEVT-000775 - CPU-300"
-  ["192.168.0.139"]="ADMIN - 8 - Legales - Miguel Murtagh - PC - CEVT-000059 - CPU-269"
-  ["192.168.1.139"]="ADMIN - 8 - Legales - Miguel Murtagh - PC - CEVT-000059 - CPU-269"
-  ["192.168.0.217"]="ITS (GIS) - Mantenimiento y Desarollo - Mario Perillo"
-  ["192.168.1.217"]="ITS (GIS) - Mantenimiento y Desarollo - Mario Perillo"
-  ["192.168.1.86"]="PARQUE INDUSTRIAL - Fabrica de postes - Gonzalo Achondo - PC - CEVT-000954 - CPU-079"
-  ["192.168.0.86"]="PARQUE INDUSTRIAL - Fabrica de postes - Gonzalo Achondo - PC - CEVT-000954 - CPU-079"
-  ["192.168.1.47"]="PLANTA - Deposito - Fernando Ratto - PC - CEVT-000801 - CPU-202"
-  ["192.168.0.47"]="PLANTA - Deposito - Fernando Ratto - PC - CEVT-000801 - CPU-202"
-  ["192.168.0.41"]="PLANTA - Distribucion - Pablo Urdiales - Notebook - CEVT-000880"
-  ["192.168.1.41"]="PLANTA - Distribucion - Pablo Urdiales - Notebook - CEVT-000880"
-  ["192.168.0.58"]="PLANTA - Distribucion - Pablo Urdiales - PC - CEVT-000549 - CPU-247"
-  ["192.168.1.58"]="PLANTA - Distribucion - Pablo Urdiales - PC - CEVT-000549 - CPU-247"
-  ["192.168.1.18"]="PLANTA - Laboratorio - CAMARAS DE SEGURIDAD - DVR"
-  ["192.168.0.88"]="PLANTA - Laboratorio - Javier Llopiz - PC - CEVT-000826 - CPU-250"
-  ["192.168.1.88"]="PLANTA - Laboratorio - Javier Llopiz - PC - CEVT-000826 - CPU-250"
-  ["192.168.1.12"]="PLANTA - Laboratorio - NAS BACKUP SERVER SISTEMAS - NAS"
-  ["192.168.1.114"]="PLANTA - Laboratorio - Nestor Nieto - IMPRESORA - HP M402 - CEVT-000911"
-  ["192.168.1.74"]="PLANTA - Laboratorio - Nestor Nieto - PC - CEVT-000806 - CPU-205"
-  ["192.168.0.74"]="PLANTA - Laboratorio - Nestor Nieto - PC - CEVT-000806 - CPU-205"
-  ["192.168.0.85"]="PLANTA - Luminarias - Guardafocos - PC - CEVT-000537 - CPU-272"
-  ["192.168.1.85"]="PLANTA - Luminarias - Guardafocos - PC - CEVT-000537 - CPU-272"
-  ["192.168.0.131"]="PLANTA - Mediciones - Luis Pozuelo - PC - CEVT-000882 - CPU-281"
-  ["192.168.1.131"]="PLANTA - Mediciones - Luis Pozuelo - PC - CEVT-000882 - CPU-281"
-  ["192.168.1.220"]="PLANTA - Mediciones - PASANTE - PC - CEVT-000288 - CPU-090"
-  ["192.168.0.220"]="PLANTA - Mediciones - PASANTE - PC - CEVT-000288 - CPU-090"
-  ["192.168.0.9"]="PLANTA - Oficina Tecnica - BACK-OT - Server"
-  ["192.168.1.9"]="PLANTA - Oficina Tecnica - BACK-OT - Server"
-  ["192.168.1.79"]="PLANTA - Oficina Tecnica - Cristian Marmiroli - PC - CEVT-000861 - CPU-274"
-  ["192.168.0.79"]="PLANTA - Oficina Tecnica - Cristian Marmiroli - PC - CEVT-000861 - CPU-274"
-  ["192.168.1.52"]="PLANTA - Oficina Tecnica - Fabian Arditti - PC - CEVT-000831 - CPU-252"
-  ["192.168.0.52"]="PLANTA - Oficina Tecnica - Fabian Arditti - PC - CEVT-000831 - CPU-252"
-  ["192.168.1.117"]="PLANTA - Oficina Tecnica - Fabian Arditti - PC - CPU-064"
-  ["192.168.0.117"]="PLANTA - Oficina Tecnica - Fabian Arditti - PC - CPU-064"
-  ["192.168.1.55"]="PLANTA - Oficina Tecnica - Federico Murtagh - PC - CEVT-000903 - CPU-221"
-  ["192.168.0.55"]="PLANTA - Oficina Tecnica - Federico Murtagh - PC - CEVT-000903 - CPU-221"
-  ["192.168.0.13"]="PLANTA - Oficina Tecnica - GIS - Server - CPU-230"
-  ["192.168.1.13"]="PLANTA - Oficina Tecnica - GIS - Server - CPU-230"
-  ["192.168.1.8"]="PLANTA - Oficina Tecnica - GIS PRIMARIO - Server - CPU-230"
-  ["192.168.0.8"]="PLANTA - Oficina Tecnica - GIS PRIMARIO - Server - CPU-230"
-  ["192.168.1.49"]="PLANTA - Oficina Tecnica - INFO-OT - Server - CEVT-000897 - CPU-085"
-  ["192.168.0.49"]="PLANTA - Oficina Tecnica - INFO-OT - Server - CEVT-000897 - CPU-085"
-  ["192.168.0.59"]="PLANTA - Oficina Tecnica - Martin Ureta - PC - CEVT-000821 - CPU-248"
-  ["192.168.1.59"]="PLANTA - Oficina Tecnica - Martin Ureta - PC - CEVT-000821 - CPU-248"
-  ["192.168.1.194"]="PLANTA - Oficina Tecnica - Mauricio Ronco - IMPRESORA - Brother DCP-820 - CEVT-000976"
-  ["192.168.1.96"]="PLANTA - Oficina Tecnica - Mauricio Ronco - IMPRESORA - HP M402 - CEVT-000912"
-  ["192.168.1.51"]="PLANTA - Oficina Tecnica - Mauricio Ronco - PC - CEVT-000816 - CPU-235"
-  ["192.168.0.51"]="PLANTA - Oficina Tecnica - Mauricio Ronco - PC - CEVT-000816 - CPU-235"
-  ["192.168.1.101"]="PLANTA - Oficina Tecnica - Notebook GP - NOTEBOOK - CEVT-000533 - CPU-284"
-  ["192.168.0.101"]="PLANTA - Oficina Tecnica - Notebook GP - NOTEBOOK - CEVT-000533 - CPU-284"
-  ["192.168.1.56"]="PLANTA - Oficina Tecnica - Sebastian Long - PC - CEVT-000856 - CPU-261"
-  ["192.168.0.56"]="PLANTA - Oficina Tecnica - Sebastian Long - PC - CEVT-000856 - CPU-261"
-  ["192.168.1.54"]="PLANTA - Oficina Tecnica - Sebastian Suarez (NO PRENDER) - PC - CPU-065"
-  ["192.168.0.54"]="PLANTA - Oficina Tecnica - Sebastian Suarez (NO PRENDER) - PC - CPU-065"
-  ["192.168.0.124"]="PLANTA - Oficina Tecnica - Sebastian Suarez - PC - CEVT-000846 - CPU-256"
-  ["192.168.1.124"]="PLANTA - Oficina Tecnica - Sebastian Suarez - PC - CEVT-000846 - CPU-256"
-  ["192.168.0.87"]="PLANTA - Oficina Tecnica - Sergio Demarchi - PC - CEVT-000811 - CPU-233"
-  ["192.168.1.87"]="PLANTA - Oficina Tecnica - Sergio Demarchi - PC - CEVT-000811 - CPU-233"
-  ["192.168.0.122"]="PLANTA - Reclamos - Henry Viera - PC - CEVT-000475 - CPU-246"
-  ["192.168.1.122"]="PLANTA - Reclamos - Henry Viera - PC - CEVT-000475 - CPU-246"
-  ["192.168.1.121"]="PLANTA - Reclamos - Tableristas - IMPRESORA - HP M501 - CEVT-000908"
-  ["192.168.0.100"]="PLANTA - Reclamos - Tableristas - PC - CEVT-000872 - CPU-249"
-  ["192.168.1.100"]="PLANTA - Reclamos - Tableristas - PC - CEVT-000872 - CPU-249"
-  ["192.168.0.129"]="PLANTA - Redes TM - Cristian Martinez - PC - CEVT-000866 - CPU-278"
-  ["192.168.1.129"]="PLANTA - Redes TM - Cristian Martinez - PC - CEVT-000866 - CPU-278"
-  ["192.168.1.127"]="PLANTA - Redes TM - Sergio Pereyra - IMPRESORA - HP M501 - CEVT-000909"
-  ["192.168.1.48"]="PLANTA - Redes TM - Sergio Pereyra - PC - CEVT-000836 - CPU-253"
-  ["192.168.0.48"]="PLANTA - Redes TM - Sergio Pereyra - PC - CEVT-000836 - CPU-253"
-  ["192.168.1.128"]="PLANTA - Redes TT - Franco Gasperin - IMPRESORA - HP M501 - CEVT-000910"
-  ["192.168.0.123"]="PLANTA - Redes TT - Franco Gasperin - PC - CEVT-000841 - CPU-254"
-  ["192.168.1.123"]="PLANTA - Redes TT - Franco Gasperin - PC - CEVT-000841 - CPU-254"
-  ["192.168.0.98"]="PLANTA - Seguridad e Higiene - Nilda Cobo/Paula Acosta - PC - CEVT-000913 - CPU-272"
-  ["192.168.1.98"]="PLANTA - Seguridad e Higiene - Nilda Cobo/Paula Acosta - PC - CEVT-000913 - CPU-272"
-  ["192.168.0.80"]="PLANTA - Taller Mecanico - Javier Ledesma - PC - CEVT-000144 - CPU-078"
-  ["192.168.1.80"]="PLANTA - Taller Mecanico - Javier Ledesma - PC - CEVT-000144 - CPU-078"
-  ["192.168.0.126"]="Planta - Tecnica - Tableristas - CPU-264- TAB-GIS - Tableristas"
-  ["192.168.1.126"]="Planta - Tecnica - Tableristas - CPU-264- TAB-GIS - Tableristas"
-  ["192.168.1.204"]="RELOJ -  REPUESTO"
-  ["192.168.1.206"]="RELOJ -  REPUESTO"
-  ["192.168.1.201"]="RELOJ -  REPUESTO"
-  ["192.168.1.202"]="RELOJ - ADMIN - Reloj biometrico - Personal"
-  ["192.168.1.200"]="RELOJ - ADMIN - Reloj biometrico - Planta baja"
-  ["192.168.1.203"]="RELOJ - FABRICA DE POSTES - Reloj biometrico"
-  ["192.168.1.205"]="RELOJ - PLANTA - Reloj biometrico"
-  ["192.168.0.1"]="ROUTER - ADMIN - 3 - Datacenter - CEVT-000122 - Oficina-CEVT (Puerto Enlace a Internet)"
-  ["192.168.0.19"]="SERVER - ADMIN -  -1 - SubSuelo - Central Telefonica"
-  ["192.168.0.7"]="SERVER - ADMIN - 3 - Datacenter - Cash Power"
-  ["192.168.1.7"]="SERVER - ADMIN - 3 - Datacenter - Cash Power"
-  ["192.168.1.21"]="SERVER - ADMIN - 3 - Datacenter - Server Linux"
-  ["192.168.1.15"]="SERVER - ADMIN - 3 - Datacenter - Server UNIBIZ Aplicaciones"
-  ["192.168.1.14"]="SERVER - ADMIN - 3 - Datacenter - Server UNIBIZ Base de datos"
-  ["192.168.1.2"]="SERVER - ADMIN - 3 - Datacenter - Server Unix"
-  ["192.168.1.3"]="SERVER - ADMIN - 3 - Datacenter - Server Unix HP II"
-  ["192.168.0.4"]="SERVER - ADMIN - 3 - Datacenter - Server Unix Muleto"
-  ["192.168.1.4"]="SERVER - ADMIN - 3 - Datacenter - Server Unix Muleto"
-  ["192.168.1.6"]="SERVER - ADMIN - 3 - Datacenter -Server Linux"
-  ["192.168.1.175"]="SERVER - ADMIN - 3 - Datacenter -Server Linux Red Hat"
-  ["192.168.0.15"]="SERVER - ADMIN - 3 - Datacenter -Server UNIBIZ Aplicaciones"
-  ["192.168.0.14"]="SERVER - ADMIN - 3 - Datacenter -Server UNIBIZ Base de datos"
-  ["192.168.1.125"]="SINDICATO - Sepelio - Patricia Romero - IMPRESORA - RICOH M320F - CEVT-000918"
-  ["192.168.1.83"]="SINDICATO - Sepelios - Patricia Romero - PC - CEVT-000422 - CPU-224"
-  ["192.168.0.83"]="SINDICATO - Sepelios - Patricia Romero - PC - CEVT-000422 - CPU-224"
-  ["192.168.1.82"]="SINDICATO - Sepelios - Repuesto - PC - CPU-223"
-  ["192.168.1.169"]="SWITCH - ADMIN - -1 - Rack Aereo - CEVT-000743 - Cajas + Atencion a Usuarios"
-  ["192.168.1.164"]="SWITCH - ADMIN - 1 - Sala de reuniones - CEVT-000571 - Segundo Piso"
-  ["192.168.1.168"]="SWITCH - ADMIN - 2 - Facturacion - CEVT-000667 - Usuarios"
-  ["192.168.1.162"]="SWITCH - ADMIN - 3 - Datacenter - CEVT-000545 - Datacencer-01"
-  ["192.168.1.163"]="SWITCH - ADMIN - 3 - Datacenter - CEVT-000546 - Datacencer-02"
-  ["192.168.1.161"]="SWITCH - ADMIN - 7 - Sistemas IT - CEVT-000544 - Oficinas Sistemas IT"
-  ["192.168.1.165"]="SWITCH - PLANTA - Laboratorio - CEVT-000720 - Nodo Fibra Laboratorio"
-  ["192.168.1.170"]="SWITCH - PLANTA - Laboratorio - CEVT-000721 - Nodo Fibra Laboratorio 2"
-  ["192.168.1.167"]="SWITCH - PLANTA - Laboratorio - CEVT-000723 - Usina-Laboratorio"
-  ["192.168.1.104"]="SWITCH - PLANTA - Laboratorio - Repuesto"
-  ["192.168.1.160"]="SWITCH - PLANTA - Mediciones - CEVT-000566 - Mediciones-01"
-  ["192.168.1.130"]="SWITCH - PLANTA - Reclamos - CEVT-001008 - Distribucion"
-  ["192.168.1.166"]="SWITCH - PLANTA - Taller mecanico - CEVT-000722 - Usina-Taller"
-  ["192.168.1.213"]="TRILOGYC - Mantenimiento y Desarollo - Adrian Sansone"
-  ["192.168.0.213"]="TRILOGYC - Mantenimiento y Desarollo - Adrian Sansone"
-  ["192.168.1.212"]="TRILOGYC - Mantenimiento y Desarollo - Hernan Lentino"
-  ["192.168.0.212"]="TRILOGYC - Mantenimiento y Desarollo - Hernan Lentino"
-  ["192.168.0.214"]="TRILOGYC - Mantenimiento y Desarollo - Marcelo Ivancich"
-  ["192.168.1.214"]="TRILOGYC - Mantenimiento y Desarollo - Marcelo Ivancich"
-  ["192.168.1.215"]="UNISOLUTIONS - Desarrollo - Carlos Durand"
-  ["192.168.0.216"]="UNISOLUTIONS - Desarrollo - Liliana Peralta"
-  ["192.168.1.216"]="UNISOLUTIONS - Desarrollo - Liliana Peralta"
-)
 
 declare -A LogTypes
 LogTypes=(
@@ -607,8 +306,10 @@ PortUDP=(
 )
 
 cleanup() {
-  # kill all processes whose parent is this process
-  pkill -P $$
+  if [ "${HONEYPOT_LIB_ONLY:-false}" != "true" ]; then
+    # kill all processes whose parent is this process
+    pkill -P $$
+  fi
 }
 
 for sig in INT QUIT HUP TERM; do
@@ -624,236 +325,276 @@ function periodicCommit() {
     #    echo "periodic commit => sleeping"
     sleep 60s
     #    echo "periodic commit => sending"
-    echo -e "COMMIT!;" | nc -N -q 0 127.0.0.1 ${OPEN_CANARY_MAILER_PORT}
+    printf 'COMMIT!;\n' | nc -N -q 0 127.0.0.1 ${OPEN_CANARY_MAILER_PORT}
     #    echo "periodic commit => submitted"
   done
 }
 
-periodicCommit &
-
-function replacePort() {
-  portVar="${1}"
-  output="${2}"
-  portNumber=$(grep -oP "${portVar}[\"\']\s*:\s*[\"\']*([+-]*\d+)[\"\']*" <<<"${output}")
-  portNumber=$(grep -oP "[+-]*\d+" <<<"${portNumber}")
-
-  portDesc="-"
-
-  if [[ "$output" == *"\"PROTO\": \"TCP\""* ]]; then
-    if [[ "$portNumber" == "-1" ]]; then
-      portDesc="-"
-    else
-      portDesc=${PortTCP[${portNumber}]}
-      if [ -z "${portDesc}" ]; then
-        portDesc="-"
-      fi
-    fi
-  fi
-
-  if [[ "$output" == *"\"PROTO\": \"UDP\""* ]]; then
-    if [[ "$portNumber" == "-1" ]]; then
-      portDesc="-"
-    else
-      portDesc=${PortUDP[${portNumber}]}
-      if [ -z "${portDesc}" ]; then
-        portDesc="-"
-      fi
-    fi
-  fi
-
-  output=$(sed -e "s/\([\"\']\)${portVar}[\"\']\\s*:\\s*[\"\']*${portNumber}[\"\']*/\1${portVar}\1: ${portNumber}, \1${portVar}_desc\1: \1${portDesc}\1/g" <<<"${output}")
-
-  echo -e "${output}"
+function escapeHtml() {
+  printf '%s' "${1:-}" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&#39;/g'
 }
 
-function replaceValues() {
-  output="${1}"
-  for i in "${!LogTypes[@]}"; do
-    # shellcheck disable=SC2001
-    output=$(sed -e "s/\([\"\']\)logtype[\"\']\\s*:\\s*${i}/\1logtype\1: \1${LogTypes[${i}]}\1/g" <<<"${output}")
-  done
+function resolvePortDescription() {
+  local port="${1:-}"
+  local proto="${2:-}"
+  local desc="-"
 
-  final=""
+  if [ -z "${port}" ] || [ "${port}" = "-" ] || [ "${port}" = "-1" ]; then
+    printf '%s' "-"
+    return
+  fi
 
-  while IFS= read -r line; do
-    final+=$(replacePort "dst_port" "${line}")
-  done <<<"${output}"
+  if [[ "${proto^^}" == *"TCP"* ]]; then
+    desc="${PortTCP[${port}]:-}"
+  elif [[ "${proto^^}" == *"UDP"* ]]; then
+    desc="${PortUDP[${port}]:-}"
+  else
+    desc="${PortTCP[${port}]:-${PortUDP[${port}]:-}}"
+  fi
 
-  echo -e "${final}"
+  printf '%s' "${desc:--}"
 }
 
 function computeLogStats() {
-  if [ -f "/var/tmp/opencanary.log" ]; then
-
-    input="["
-    while IFS= read -r line; do
-      input+="${line},"
-    done <"/var/tmp/opencanary.log"
-    input="${input::-1}]"
-
-    parsed=$(jq -r '(
-  map(
-      {
-        local_time_adjusted,
-        logtype: (if .logtype == "" then "-" else .logtype end),
-        proto: (if .logdata.PROTO == "" or .logdata.PROTO == null or .logdata.PROTO == "null" then "-" else .logdata.PROTO end),
-        src_host: (if .src_host == "" then "-" else .src_host end),
-        src_port: (if .src_port == "" or .src_port == -1 then "-" else .src_port end),
-        dst_host: (if .dst_host == "" then "-" else .dst_host end),
-        dst_port: (if .dst_port == "" or .dst_port == -1 then "-" else .dst_port end),
-        dst_port_desc: (if .dst_port_desc == "" then "-" else .dst_port_desc end),
-        node_id: (if .node_id == "" then "-" else .node_id end),
-        logdata: (if .logdata == "" then "-" else .logdata end)
-      }
-    )
-  | .[]
-  | "\(.local_time_adjusted)~\(.logtype)~\(.proto)~\(.src_host)~\(.src_port)~\(.dst_host)~\(.dst_port)~\(.dst_port_desc)~\(.node_id)~\(.logdata)"
-  )' <<<"${input}")
-
-    declare -A sourceIP
-    declare -A portCount
-
-    while IFS= read -r line; do
-      while IFS='~' read -r local_time_adjusted logtype proto src_host src_port dst_host dst_port dst_port_desc node_id logdata; do
-        # source attacker
-        if [[ ! -v "sourceIP['${src_host}']" ]]; then
-          if [[ "${logtype}" -ge ${LOW_DANGER_MSG_GE_THAN} ]]; then
-            sourceIP["${src_host}"]=1
-          fi
-        else
-          sourceIP["${src_host}"]=$((sourceIP["${src_host}"] + 1))
-        fi
-        # port count
-        if [[ ! -v "portCount['${dst_port}']" ]]; then
-          if [ "${logtype}" -ge 2000 ]; then
-            portCount["${dst_port}"]=1
-          fi
-        else
-          portCount["${dst_port}"]=$((portCount["${dst_port}"] + 1))
-        fi
-      done <<<"${line}"
-
-    done <<<"${parsed}"
-
-    source_stats_parsed=$(for k in "${!sourceIP[@]}"; do
-      echo -e "${k}\t${sourceIP["${k}"]}\t${KnownUsers["${k}"]}"
-    done |
-      sort -t$'\t' -rn -k2)
-
-    port_stats_parsed=$(for k in "${!portCount[@]}"; do
-      echo -e "$k\t${portCount["${k}"]}\t${PortTCP["${k}"]}"
-    done |
-      sort -t$'\t' -rn -k2)
-
-    # parsing first and last date
-    fist_date=""
-    line=$(head -n 1 <<<"${parsed}")
-    while IFS='~' read -r local_time_adjusted logtype proto src_host src_port dst_host dst_port dst_port_desc node_id logdata; do
-      fist_date="${local_time_adjusted}"
-    done <<<"${line}"
-
-    last_date=""
-    line=$(tail -n 1 <<<"${parsed}")
-    while IFS='~' read -r local_time_adjusted logtype proto src_host src_port dst_host dst_port dst_port_desc node_id logdata; do
-      last_date="${local_time_adjusted}"
-    done <<<"${line}"
-
-    output="Período: ${fist_date} hasta ${last_date}\n"
-    output+="\nIp con más problemas causados:\n\n"
-    output+=$(echo -e "Origen\tProblemas\tDueño del IP\n${source_stats_parsed}" | column -ts $'\t')
-    output+="\n\nPuerto más atacado:\n\n"
-    #TODO    add support for UDP
-    output+=$(echo -e "Puerto\tProblemas\tDescripción\n${port_stats_parsed}" | column -ts $'\t')
-
-    echo -e "${output}"
-  else
-    echo ""
+  local log_file="${1:-${OPENCANARY_LOG_FILE:-/var/tmp/opencanary.log}}"
+  if [ ! -s "${log_file}" ]; then
+    return 0
   fi
+
+  local parsed
+  parsed=$(jq -R 'fromjson? // empty' <"${log_file}" | jq -rs '
+    map({
+      local_time_adjusted: (.local_time_adjusted // .local_time // "-"),
+      logtype: (if (.logtype == null or .logtype == "") then "-" else (.logtype | tostring) end),
+      proto: (if (.logdata.PROTO == null or .logdata.PROTO == "" or .logdata.PROTO == "null") then "-" else (.logdata.PROTO | tostring) end),
+      src_host: (if (.src_host == null or .src_host == "") then "-" else (.src_host | tostring) end),
+      dst_port: (if (.dst_port == null or .dst_port == "" or .dst_port == -1) then "-" else (.dst_port | tostring) end)
+    })
+    | .[]
+    | [.local_time_adjusted, .logtype, .proto, .src_host, .dst_port]
+    | join("\u001f")
+  ')
+
+  if [ -z "${parsed}" ]; then
+    return 0
+  fi
+
+  declare -A sourceIP=()
+  declare -A portCount=()
+  local first_date=""
+  local last_date=""
+  local total_risk_events=0
+
+  local local_time_adjusted logtype proto src_host dst_port
+  while IFS=$'\x1f' read -r local_time_adjusted logtype proto src_host dst_port; do
+    [ -z "${local_time_adjusted}" ] && continue
+    [ -z "${first_date}" ] && first_date="${local_time_adjusted}"
+    last_date="${local_time_adjusted}"
+
+    if [[ "${logtype}" =~ ^[0-9]+$ ]] && [ "${logtype}" -ge "${LOW_DANGER_MSG_GE_THAN}" ]; then
+      if [ "${src_host}" != "-" ]; then
+        sourceIP["${src_host}"]=$(( ${sourceIP["${src_host}"]:-0} + 1 ))
+      fi
+      if [ "${dst_port}" != "-" ]; then
+        local port_key="${dst_port}|${proto}"
+        portCount["${port_key}"]=$(( ${portCount["${port_key}"]:-0} + 1 ))
+      fi
+      total_risk_events=$((total_risk_events + 1))
+    fi
+  done <<<"${parsed}"
+
+  local summary_keys=("Período Analizado" "Eventos de Riesgo (>= ${LOW_DANGER_MSG_GE_THAN})" "IPs Atacantes Únicas" "Puertos Distintos Atacados")
+  local summary_vals=(
+    "<code>$(escapeHtml "${first_date}")</code> hasta <code>$(escapeHtml "${last_date}")</code>"
+    "<b>${total_risk_events}</b>"
+    "<b>${#sourceIP[@]}</b>"
+    "<b>${#portCount[@]}</b>"
+  )
+
+  local stats_html=""
+  stats_html+=$(renderSectionTitle "📊" "Estadística Acumulada de Atacantes")
+  stats_html+=$(renderKeyValueTable summary_keys summary_vals)
+
+  if [ ${#sourceIP[@]} -gt 0 ]; then
+    local ip_headers=("Origen" "Problemas" "Dueño del IP")
+    local ip_widths=("22%" "15%" "63%")
+    local ip_rows=""
+    local alt_row=false
+
+    while IFS=$'\t' read -r count ip_addr; do
+      [ -z "${ip_addr}" ] && continue
+      local owner="${KnownUsers[${ip_addr}]:-Desconocido}"
+      local cols=(
+        "<code>$(escapeHtml "${ip_addr}")</code>"
+        "<b>$(escapeHtml "${count}")</b>"
+        "$(escapeHtml "${owner}")"
+      )
+      ip_rows+=$(renderTableRow cols "${alt_row}")
+      if [ "${alt_row}" = true ]; then alt_row=false; else alt_row=true; fi
+    done < <(for k in "${!sourceIP[@]}"; do printf '%s\t%s\n' "${sourceIP[${k}]}" "${k}"; done | sort -rn -k1)
+
+    stats_html+=$(renderSectionTitle "🎯" "IPs con Más Problemas Causados")
+    stats_html+=$(renderTableStart ip_headers ip_widths)
+    stats_html+="${ip_rows}"
+    stats_html+=$(renderTableEnd)
+  fi
+
+  if [ ${#portCount[@]} -gt 0 ]; then
+    local port_headers=("Puerto" "Protocolo" "Problemas" "Descripción")
+    local port_widths=("14%" "14%" "14%" "58%")
+    local port_rows=""
+    local alt_row=false
+
+    while IFS=$'\t' read -r count port_key; do
+      [ -z "${port_key}" ] && continue
+      local p_num="${port_key%%|*}"
+      local p_proto="${port_key#*|}"
+      local p_desc
+      p_desc=$(resolvePortDescription "${p_num}" "${p_proto}")
+      local cols=(
+        "<code>$(escapeHtml "${p_num}")</code>"
+        "$(renderBadge "INFO" "$(escapeHtml "${p_proto}")")"
+        "<b>$(escapeHtml "${count}")</b>"
+        "$(escapeHtml "${p_desc}")"
+      )
+      port_rows+=$(renderTableRow cols "${alt_row}")
+      if [ "${alt_row}" = true ]; then alt_row=false; else alt_row=true; fi
+    done < <(for k in "${!portCount[@]}"; do printf '%s\t%s\n' "${portCount[${k}]}" "${k}"; done | sort -rn -k1)
+
+    stats_html+=$(renderSectionTitle "🔌" "Puertos Más Atacados")
+    stats_html+=$(renderTableStart port_headers port_widths)
+    stats_html+="${port_rows}"
+    stats_html+=$(renderTableEnd)
+  fi
+
+  printf '%s' "${stats_html}"
 }
 
 function sendMail() {
-  #  msg="${1}"
+  local raw_msg="${1}"
+  local dangerLevel="${2:-0}"
+
   echo "Email => Formatting ..."
-  echo "${1}"
-  #replace known values
-  msg=$(replaceValues "${1}")
-  dangerLevel="${2}"
-  #reformat columns to html
-  jsonParsedLineTable=$(jq -r '(
-map(
-    {
-      local_time_adjusted,
-      logtype: (if .logtype == "" then "-" else .logtype end),
-      proto: (if .logdata.PROTO == "" or .logdata.PROTO == null or .logdata.PROTO == "null" then "-" else .logdata.PROTO end),
-      src_host: (if .src_host == "" then "-" else .src_host end),
-      src_port: (if .src_port == "" or .src_port == -1 then "-" else .src_port end),
-      dst_host: (if .dst_host == "" then "-" else .dst_host end),
-      dst_port: (if .dst_port == "" or .dst_port == -1 then "-" else .dst_port end),
-      dst_port_desc: (if .dst_port_desc == "" then "-" else .dst_port_desc end),
-      node_id: (if .node_id == "" then "-" else .node_id end),
-      logdata: (if .logdata == "" then "-" else .logdata end)
-    }
-  )
-| .[]
-| "<tr>
-  <td>\(.local_time_adjusted | @html)<br></td>
-  <td>\(.logtype | @html)</td>
-  <td>\(.proto | @html)</td>
-  <td>\(.src_host | @html)</td>
-  <td>\(.src_port | @html)</td>
-  <td>\(.dst_host | @html)</td>
-  <td>\(.dst_port | @html)</td>
-  <td>\(.dst_port_desc | @html)</td>
-  <td>\(.node_id | @html)</td>
-  <td>\(.logdata | @html)</td>
-</tr>"
-)' <<<"${msg}")
 
-  stats=$(computeLogStats)
+  local extracted
+  extracted=$(printf '%s' "${raw_msg}" | jq -r '
+    map({
+      local_time_adjusted: (.local_time_adjusted // .local_time // "-"),
+      logtype: (if (.logtype == null or .logtype == "") then "-" else (.logtype | tostring) end),
+      proto: (if (.logdata.PROTO == null or .logdata.PROTO == "" or .logdata.PROTO == "null") then "-" else (.logdata.PROTO | tostring) end),
+      src_host: (if (.src_host == null or .src_host == "") then "-" else (.src_host | tostring) end),
+      src_port: (if (.src_port == null or .src_port == "" or .src_port == -1) then "-" else (.src_port | tostring) end),
+      dst_host: (if (.dst_host == null or .dst_host == "") then "-" else (.dst_host | tostring) end),
+      dst_port: (if (.dst_port == null or .dst_port == "" or .dst_port == -1) then "-" else (.dst_port | tostring) end),
+      node_id: (if (.node_id == null or .node_id == "") then "-" else (.node_id | tostring) end),
+      logdata: (if (.logdata == null or .logdata == "") then "-" else (.logdata | tojson) end)
+    })
+    | .[]
+    | [.local_time_adjusted, .logtype, .proto, .src_host, .src_port, .dst_host, .dst_port, .node_id, .logdata]
+    | join("\u001f")
+  ')
 
-  output="
-<!DOCTYPE html>
-<html lang='es'>
-<head>
-  <style>
-  table, th, td {
-    border : 1px solid black;
-    border-collapse : collapse;
-    padding : 0.2rem;
-    text-align: left;
-  }
-  </style>
-  <title>Log</title>
-</head>
-<body>
-<table> <tr> <th>Fecha</th>  <th>Tipo</th>  <th>Protocolo</th>  <th>Host Origen</th>    <th>Puerto Origen</th>    <th>Host Destino</th>    <th>Puerto Destino</th>   <th>Posible Objetivo</th>   <th>Dispositivo Atacado</th>    <th>Datos</th> </tr>
-${jsonParsedLineTable}
-</table>
-<br>
-<hr>
-<p>Estadística total de atacantes</p>
-<pre>
-  <code>
-${stats}
-  </code>
-</pre>
-</body>
-</html>"
+  local headers=("Fecha" "Tipo" "Origen" "Destino" "Datos")
+  local widths=("16%" "18%" "24%" "22%" "20%")
+  local table_rows=""
+  local alt_row=false
+  local event_count=0
 
-  if [[ "$dangerLevel" -eq 0 ]]; then
-    dangerMsg="Baja Importancia"
-    targetMail="${reportOpenCanaryLowDangerTo}"
-  else
+  local badge_status="WARNING"
+  local dangerMsg="Baja Importancia"
+  local sevLevel="WARNING"
+  local targetMail="${reportOpenCanaryLowDangerTo}"
+  local notice_box=""
+
+  if [[ "${dangerLevel}" -ne 0 ]]; then
+    badge_status="ERROR"
     dangerMsg="Importante!"
+    sevLevel="CRITICAL"
     targetMail="${reportOpenCanaryDangerTo}"
   fi
-  #  echo "DANGER LEVEL = ${dangerLevel}"
-  #  echo "Original:"
-  #  echo "${msg}"
-  #  echo "Parsed:"
-  #  echo "${columns}${jsonParsedLineTable}"
+
+  local local_time_adjusted logtype proto src_host src_port dst_host dst_port node_id logdata
+  while IFS=$'\x1f' read -r local_time_adjusted logtype proto src_host src_port dst_host dst_port node_id logdata; do
+    [ -z "${local_time_adjusted}" ] && continue
+    event_count=$((event_count + 1))
+
+    local logtype_desc="${LogTypes[${logtype}]:-${logtype}}"
+    local port_desc
+    port_desc=$(resolvePortDescription "${dst_port}" "${proto}")
+    local owner="${KnownUsers[${src_host}]:-Desconocido}"
+
+    local src_endpoint="${src_host}"
+    if [ "${src_port}" != "-" ] && [ "${src_port}" != "-1" ]; then
+      src_endpoint="${src_host}:${src_port}"
+    fi
+
+    local dst_endpoint="${dst_host}"
+    if [ "${dst_port}" != "-" ] && [ "${dst_port}" != "-1" ]; then
+      dst_endpoint="${dst_host}:${dst_port}"
+    fi
+
+    local tipo_cell
+    tipo_cell="$(renderBadge "${badge_status}" "$(escapeHtml "${logtype_desc}")" true)<br><small style='color:#64748b;'>Proto: <b>$(escapeHtml "${proto}")</b></small>"
+
+    local origen_cell
+    origen_cell="<code>$(escapeHtml "${src_endpoint}")</code><br><span style='color:#475569; font-size:11px;'>$(escapeHtml "${owner}")</span>"
+
+    local destino_cell
+    destino_cell="<code>$(escapeHtml "${dst_endpoint}")</code><br><span style='color:#0f172a; font-size:11px;'>$(escapeHtml "${port_desc}")</span><br><small style='color:#64748b;'>Nodo: $(escapeHtml "${node_id}")</small>"
+
+    local datos_cell
+    datos_cell="<code style='font-size:11px;'>$(escapeHtml "${logdata}")</code>"
+
+    local cols=(
+      "$(escapeHtml "${local_time_adjusted}")"
+      "${tipo_cell}"
+      "${origen_cell}"
+      "${destino_cell}"
+      "${datos_cell}"
+    )
+
+    table_rows+=$(renderTableRow cols "${alt_row}")
+    if [ "${alt_row}" = true ]; then alt_row=false; else alt_row=true; fi
+  done <<<"${extracted}"
+
+  if [[ "${dangerLevel}" -ne 0 ]]; then
+    notice_box=$(renderNoticeBox "danger" "Alerta de Seguridad en Honeypot" "Se detectaron <b>${event_count}</b> eventos de prioridad alta en OpenCanary. Revisá las IPs de origen y los puertos objetivo en el detalle.")
+  else
+    notice_box=$(renderNoticeBox "warning" "Actividad de Baja Prioridad" "Se registraron <b>${event_count}</b> eventos informativos o de baja prioridad en OpenCanary.")
+  fi
+
+  local events_section=""
+  events_section+=$(renderSectionTitle "🚨" "Eventos Detectados (${event_count})")
+  if [ "${event_count}" -gt 0 ]; then
+    events_section+=$(renderTableStart headers widths)
+    events_section+="${table_rows}"
+    events_section+=$(renderTableEnd)
+  else
+    events_section+=$(renderSubtext "No se pudieron extraer filas válidas del lote de eventos recibido.")
+  fi
+
+  local stats_html
+  stats_html=$(computeLogStats "${OPENCANARY_LOG_FILE:-/var/tmp/opencanary.log}")
+
+  local body_content="${notice_box}${events_section}${stats_html}"
+  local host_label="${deviceHostname:-$(hostname)}"
+  local public_ip
+  public_ip=$(dig +time=2 +tries=1 +short myip.opendns.com @resolver1.opendns.com 2>/dev/null || echo "Desconocida")
+  [ -z "${public_ip}" ] && public_ip="Desconocida"
+  local human_date
+  human_date=$(date +'%d/%m/%Y %H:%M:%S')
+
+  local full_html
+  full_html=$(renderEmailCard "Honeypot: ${dangerMsg}" "${sevLevel}" "${host_label}" "${public_ip}" "${human_date}" "${body_content}")
+
+  if [ -n "${HONEYPOT_DRY_RUN_OUT:-}" ]; then
+    printf '%s\n' "${full_html}" > "${HONEYPOT_DRY_RUN_OUT}"
+    echo "Email => Dry-run HTML saved to ${HONEYPOT_DRY_RUN_OUT}"
+    return 0
+  fi
+
   echo "Email => Sending..."
-  echo -e "${output}" | sudo mutt -e "set content_type=text/html" -s "Honeypot: ${dangerMsg}" -- "${targetMail}"
+  sendHtmlEmail "${targetMail}" "Honeypot: ${dangerMsg}" "${full_html}"
   echo "Email => SENT!"
 }
 
@@ -951,18 +692,18 @@ function listenerMailer() {
   done < <(nc -k -l 127.0.0.1 ${OPEN_CANARY_MAILER_PORT})
 }
 
-listenerMailer &
-
 function openCanaryListener() {
   echo "OpenCanary Listener => waiting new line..."
   while read -r line; do
-    echo -e "${line}" | nc -N -q 0 127.0.0.1 ${OPEN_CANARY_MAILER_PORT}
+    printf '%s\n' "${line}" | nc -N -q 0 127.0.0.1 ${OPEN_CANARY_MAILER_PORT}
     echo "OpenCanary Listener => waiting new line..."
   done < <(nc -k -l 127.0.0.1 ${OPEN_CANARY_LISTEN_PORT})
 }
 
-openCanaryListener &
-
-wait
-
-echo "main thread finished"
+if [ "${HONEYPOT_LIB_ONLY:-false}" != "true" ]; then
+  periodicCommit &
+  listenerMailer &
+  openCanaryListener &
+  wait
+  echo "main thread finished"
+fi

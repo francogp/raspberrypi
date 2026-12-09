@@ -29,7 +29,7 @@ sudo apt install -y curl grep ipset iptables sed zip unzip iptables-persistent i
 
 #disable to prefere ufw rules
 sudo systemctl disable netfilter-persistent || exit 100
-sudo mkdir -p /etc/iptablesiptables/
+sudo mkdir -p /etc/iptables/
 
 #create whitelist and blacklist
 sudo ipset create blacklist -exist hash:net family inet hashsize 4096 maxelem 131072
@@ -67,16 +67,16 @@ ConditionFileNotEmpty=/etc/iptables/ipset
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/sbin/ipset restore -f -! /etc/iptables/ipset
-ExecStartPost=/sbin/iptables -I INPUT 1 -m set --match-set blacklist src -j DROP
-ExecStartPost=/sbin/iptables -I INPUT 1 -m set --match-set whitelist src -j ACCEPT
-ExecStartPost=/sbin/iptables -A INPUT -j LOG
-ExecStartPost=/sbin/iptables -A FORWARD -j LOG
-ExecStartPost=/sbin/ip6tables -A INPUT -j LOG
-ExecStartPost=/sbin/ip6tables -A FORWARD -j LOG
-ExecStop=/sbin/ipset save -f /etc/iptables/ipset
-ExecStop=/sbin/ipset flush
-ExecStopPost=/sbin/ipset destroy
+ExecStart=/usr/sbin/ipset restore -f -! /etc/iptables/ipset
+ExecStartPost=/usr/sbin/iptables -I INPUT 1 -m set --match-set blacklist src -j DROP
+ExecStartPost=/usr/sbin/iptables -I INPUT 1 -m set --match-set whitelist src -j ACCEPT
+ExecStartPost=/usr/sbin/iptables -A INPUT -j LOG
+ExecStartPost=/usr/sbin/iptables -A FORWARD -j LOG
+ExecStartPost=/usr/sbin/ip6tables -A INPUT -j LOG
+ExecStartPost=/usr/sbin/ip6tables -A FORWARD -j LOG
+ExecStop=/usr/sbin/ipset save -f /etc/iptables/ipset
+ExecStop=/usr/sbin/ipset flush
+ExecStopPost=/usr/sbin/ipset destroy
 
 [Install]
 WantedBy=multi-user.target

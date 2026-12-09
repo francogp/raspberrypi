@@ -40,7 +40,7 @@ if [ -z ${configureIpTableScriptName+x} ]; then
 fi
 
 if [ -z ${configureSSHScriptName+x} ]; then
-  source "${SCRIPT_DIR}/configureSSH.sh"
+  source "${SCRIPT_DIR}/configureSsh.sh"
 fi
 
 #if [ -z ${installPsadScriptName+x} ]; then

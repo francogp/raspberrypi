@@ -23,9 +23,10 @@ fi
 
 echoInfo "script" "* Update Firmware *"
 
+export DEBIAN_FRONTEND=noninteractive
 sudo rpi-eeprom-update || exit 100
-sudo apt full-upgrade || exit 100
-sudo apt install rpi-eeprom || exit 100
+sudo apt -y full-upgrade || exit 100
+sudo apt -y install rpi-eeprom || exit 100
 sudo rpi-eeprom-update -a || exit 100
 
 echoWarning "script" "reboot if something was updated!"

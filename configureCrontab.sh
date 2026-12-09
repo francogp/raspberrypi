@@ -28,7 +28,9 @@ fi
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=\"\"
 
-0 6 * * MON root /bin/bash ${SCRIPT_DIR}/update.sh 2>&1 > /dev/null
+@reboot root /bin/bash /opt/systemScripts/sBin/sendBootNotification.sh > /dev/null 2>&1
+@daily root /bin/bash /opt/systemScripts/sBin/lowSpace.sh > /dev/null 2>&1
+0 6 * * MON root /bin/bash ${SCRIPT_DIR}/update.sh > /dev/null 2>&1
 " >/etc/cron.d/myScripts || exit 100
 
 echoInfo "script" "refreshing cron"
